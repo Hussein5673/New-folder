@@ -1,0 +1,1020 @@
+1- Form1
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace Newapp2
+
+{
+    public partial class Form1 : Form
+    {
+        public Form1()
+        {
+            InitializeComponent();
+
+
+
+
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void Signup_Click(object sender, EventArgs e)
+        {
+            Signup1 sForm = new Signup1();
+            sForm.Show();
+            this.Hide();
+        }
+
+
+
+
+        private void ShowPassword_CheckedChanged(object sender, EventArgs e)
+        {
+
+
+            if (ShowPassword.Checked)
+            {
+                Password.PasswordChar = '\0';
+            }
+            else
+            {
+                Password.PasswordChar = '.';
+            }
+
+        }
+
+        private void ForgotPassword_Click(object sender, EventArgs e)
+        {
+            ForgotPassword iForm = new ForgotPassword();
+            iForm.Show();
+            this.Hide();
+        }
+
+        private void Signin_Click(object sender, EventArgs e)
+        {
+            if (UserName.Text == "" || Password.Text == "")
+            {
+                MessageBox.Show("Please enter both username and password.");
+            }
+            else if (UserName.Text == "hussein20033" && Password.Text == "H0567394918")
+            {
+                
+                Admin adminForm = new Admin();
+                adminForm.Show();
+                this.Hide();
+            }
+            else
+            {
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("info");
+
+                var filter = Builders<BsonDocument>.Filter.Eq("username", UserName.Text) &
+                             Builders<BsonDocument>.Filter.Eq("password", Password.Text);
+
+                var result = collection.Find(filter).FirstOrDefault();
+
+                if (result != null)
+                {
+                   
+                    Appointments appointments = new Appointments(UserName.Text, Password.Text);
+                    appointments.Show();
+                    this.Hide();
+                }
+                else
+                {
+                    
+                    MessageBox.Show("Invalid username or password!");
+                }
+            }
+        }
+
+
+    }
+}
+
+
+
+
+2- Signup1
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Windows.Forms;
+
+namespace Newapp2
+{
+    public partial class Signup1 : Form
+    {
+        private IMongoCollection<BsonDocument> collection;
+
+        public Signup1()
+        {
+            InitializeComponent();
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            collection = database.GetCollection<BsonDocument>("info");
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            if (Name1.Text == "" || Surname.Text == "" || Phonenumber.Text == "" || Emailaddress.Text == "" || Username.Text == "" || Password1.Text == "")
+            {
+                MessageBox.Show("FILL REQUIRED FIELDS");
+            }
+            else
+            {
+                // Create a document with user information
+                var document = new BsonDocument
+                {
+                    { "name", Name1.Text },
+                    { "surname", Surname.Text },
+                    { "phonenumber", Phonenumber.Text },
+                    { "emailaddress", Emailaddress.Text },
+                    { "username", Username.Text },
+                    { "password", Password1.Text }
+                };
+
+                // Insert the document into the collection
+                collection.InsertOne(document);
+
+                MessageBox.Show("Signup successful!");
+                // Optionally, you can redirect the user to another form or perform any other action here.
+            }
+        }
+
+        private void checkBox1_CheckedChanged(object sender, EventArgs e)
+        {
+            Password1.PasswordChar = checkBox1.Checked ? '\0' : '.';
+        }
+
+        private void Back1_Click(object sender, EventArgs e)
+        {
+            Form1 pform = new Form1();
+            pform.Show();
+            this.Hide();
+        }
+
+        private void Surname_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+    }
+}
+
+3- ForgotPassword
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Windows.Forms;
+
+namespace Newapp2
+{
+    public partial class ForgotPassword : Form
+    {
+        public ForgotPassword()
+        {
+            InitializeComponent();
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            Form1 Form = new Form1();
+            Form.Show();
+            this.Hide();
+            ResetPassword();
+        }
+
+        private void ResetPassword()
+        {
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+            var filter = Builders<BsonDocument>.Filter.Eq("emailaddress", EmailCheck.Text);
+            var update = Builders<BsonDocument>.Update.Set("password", NewPassword.Text);
+
+            Console.WriteLine("Filter: " + filter.ToString());
+            Console.WriteLine("Update: " + update.ToString());
+
+            var result = collection.UpdateOne(filter, update);
+
+            if (result.ModifiedCount > 0)
+            {
+                MessageBox.Show("Password reset successfully!");
+            }
+            else
+            {
+                MessageBox.Show("Email address not found or password not updated!");
+            }
+        }
+
+
+        private void NewPassword_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void ConfirmPassword_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void EmailCheck_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void ForgotPassword_Load(object sender, EventArgs e)
+        {
+
+        }
+    }
+}
+
+
+
+4- Appointments
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Collections.Generic;
+using System.Windows.Forms;
+
+namespace Newapp2
+{
+    public partial class Appointments : Form
+    {
+        private string username;
+
+        public Appointments(string username, string v)
+        {
+            InitializeComponent();
+            this.username = username;
+            PopulateClinicsCombo();
+            PopulateDoctorsCombo();
+            DisplayUserName();
+            PopulatePurposeCombo();
+        }
+
+        private void PopulateClinicsCombo()
+        {
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("clinics");
+
+            var filter = Builders<BsonDocument>.Filter.Empty;
+            var clinics = collection.Find(filter).ToList();
+
+            foreach (var clinic in clinics)
+            {
+                clinicsCombo.Items.Add(clinic["name"].AsString);
+            }
+        }
+        private void PopulateDoctorsCombo()
+        {
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("doctors");
+
+            var filter = Builders<BsonDocument>.Filter.Empty;
+            var doctors = collection.Find(filter).ToList();
+
+            foreach (var doctor in doctors)
+            {
+                doctorsCombo.Items.Add($"{doctor["name"].AsString} - {doctor["specialty"].AsString}");
+            }
+        }
+       
+        private void PopulatePurposeCombo()
+        {
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("purposes");
+
+            var filter = Builders<BsonDocument>.Filter.Empty;
+            var purposes = collection.Find(filter).ToList();
+
+            foreach (var purpose in purposes)
+            {
+                purposeCombo.Items.Add(purpose["name"].AsString);
+            }
+        }
+
+
+
+
+        private void Appointments_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void checkAppButton_Click(object sender, EventArgs e)
+        {
+            Checkapp cForm = new Checkapp(username);
+            cForm.Show();
+            this.Hide();
+        }
+
+        private void bookButton_Click(object sender, EventArgs e)
+        {
+            if (textBox1.Text == "" || clinicsCombo.Text == "" || doctorsCombo.Text == "")
+            {
+                MessageBox.Show("FILL REQUIRED FIELDS");
+            }
+            else
+            {
+                
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("appointments");
+
+
+               var document = new BsonDocument
+{
+    { "username", username },
+    { "clinic", clinicsCombo.Text },
+    
+    { "purpose", purposeCombo.Text },
+    { "doctor", doctorsCombo.Text },
+   
+    { "date", dateTimePicker1.Text },
+    { "time", Time.Text },
+    { "Booking time", DateTime.Now }
+};
+
+
+                
+                collection.InsertOne(document);
+
+                
+                MessageBox.Show("Appointment booked successfully!");
+
+               
+                textBox1.Clear();
+                clinicsCombo.SelectedIndex = -1;
+                doctorsCombo.SelectedIndex = -1;
+                Booked bForm = new Booked(username);
+                bForm.Show();
+                this.Hide();
+            }
+        }
+
+
+        private void appsLogOutButton_Click(object sender, EventArgs e)
+        {
+            Form1 Form = new Form1();
+            Form.Show();
+            this.Hide();
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+            if (textBox1.Text == "")
+            {
+                textBox1.Text = "you should fill ";
+            }
+        }
+
+        private void dateTimePicker1_ValueChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+            
+        }
+
+        private void DisplayUserName()
+        {
+            
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+            
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var result = collection.Find(filter).FirstOrDefault();
+
+            if (result != null)
+            {
+             
+                string name = result["name"].AsString;
+                string surname = result["surname"].AsString;
+
+                
+                label2.Text = $"{name} {surname}";
+            }
+            else
+            {
+                
+                MessageBox.Show("User information not found!");
+            }
+        }
+
+        
+    }
+
+}
+
+5- Booked
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Windows.Forms;
+
+namespace Newapp2
+{
+    public partial class Booked : Form
+    {
+        private string username;
+
+        public Booked(string username)
+        {
+            InitializeComponent();
+            this.username = username;
+            DisplayBookedAppointments();
+            DisplayUserName();
+        }
+
+
+        private void DisplayBookedAppointments()
+        {
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("appointments");
+
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var appointments = collection.Find(filter).ToList();
+
+            
+            string allAppointmentsInfo = "";
+
+            foreach (var appointment in appointments)
+            {
+                string clinic = appointment["clinic"].AsString;
+                string purpose = appointment["purpose"].AsString;
+                string doctor = appointment["doctor"].AsString;
+                string date = appointment["date"].AsString; 
+                string time = appointment["time"].AsString;
+
+               
+                allAppointmentsInfo += $"Clinic: {clinic},purpose: {purpose}, Doctor: {doctor}, Date: {date}, Time: {time}\n";
+            }
+
+            
+            clinic1.Text = allAppointmentsInfo;
+        }
+
+
+
+        private void checkAppButton_Click_1(object sender, EventArgs e)
+        {
+            Checkapp hForm = new Checkapp(username);
+            hForm.Show();
+            this.Hide();
+        }
+
+        private void yourAppsButton_Click_1(object sender, EventArgs e)
+        {
+            Booked bookedForm = new Booked(username);
+            bookedForm.Show();
+            this.Hide();
+
+        }
+
+        private void appsLogOutButton_Click(object sender, EventArgs e)
+        {
+            Form1 Form = new Form1();
+            Form.Show();
+            this.Hide();
+        }
+
+        private void Booked_Load(object sender, EventArgs e)
+        {
+            
+            DisplayBookedAppointments();
+        }
+
+        private void clinic1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void DisplayUserName()
+        {
+            
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+            
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var result = collection.Find(filter).FirstOrDefault();
+
+            if (result != null)
+            {
+                
+                string name = result["name"].AsString;
+                string surname = result["surname"].AsString;
+
+                
+                label2.Text = $"{name} {surname}";
+            }
+            else
+            {
+                
+                MessageBox.Show("User information not found!");
+            }
+        }
+
+    }
+}
+
+6- Checkapp
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
+
+namespace Newapp2
+{
+    public partial class Checkapp : Form
+    {
+        private string username;
+
+        public Checkapp(string username)
+        {
+            InitializeComponent();
+            this.username = username;
+            dataGridView1.Columns.Add("Date", "Date");
+            dataGridView1.Columns.Add("time", "time");
+            dataGridView1.Columns.Add("Clinic", "Clinic");
+            dataGridView1.Columns.Add("Doctor", "Doctor");
+            dataGridView1.Columns.Add("purpose", "purpose");
+            DisplayAppointments();
+            DisplayUserName();
+        }
+
+
+        private void DisplayAppointments()
+        {
+
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("appointments");
+
+
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var appointments = collection.Find(filter).ToList();
+
+
+            foreach (var appointment in appointments)
+            {
+
+                string date = appointment["date"].ToString();
+                string Time = appointment["time"].ToString();
+                string clinic = appointment["clinic"].AsString;
+                string purpose = appointment["purpose"].AsString;
+                string doctor = appointment["doctor"].AsString;
+
+
+                dataGridView1.Rows.Add(date, Time, clinic, doctor,purpose);
+            }
+        }
+
+
+
+        private void yourAppsButton_Click_1(object sender, EventArgs e)
+        {
+            Appointments yForm = new Appointments(username, "Name");
+            yForm.Show();
+            this.Hide();
+        }
+
+
+        private void appsLogOutButton_Click(object sender, EventArgs e)
+        {
+            Form1 Form = new Form1();
+            Form.Show();
+            this.Hide();
+        }
+
+        private void Checkapp_Load(object sender, EventArgs e)
+        {
+
+            DisplayAppointments();
+        }
+
+        private void appInfoLabel_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void deleteButton_Click(object sender, EventArgs e)
+        {
+
+            if (dataGridView1.SelectedRows.Count > 0)
+            {
+
+                int rowIndex = dataGridView1.SelectedRows[0].Index;
+
+
+                string clinic = dataGridView1.Rows[rowIndex].Cells[2].Value.ToString();
+                string purpose = dataGridView1.Rows[rowIndex].Cells[4].Value.ToString();
+                string doctor = dataGridView1.Rows[rowIndex].Cells[3].Value.ToString();
+                string date = dataGridView1.Rows[rowIndex].Cells[0].Value.ToString();
+                string time = dataGridView1.Rows[rowIndex].Cells[1].Value.ToString();
+
+
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("appointments");
+
+
+                var filter = Builders<BsonDocument>.Filter.Eq("clinic", clinic) &
+                             Builders<BsonDocument>.Filter.Eq("purpose", purpose) &
+                             Builders<BsonDocument>.Filter.Eq("doctor", doctor) &
+                             Builders<BsonDocument>.Filter.Eq("date", date) &
+                             Builders<BsonDocument>.Filter.Eq("time", time);
+
+                var result = collection.DeleteOne(filter);
+
+                if (result.DeletedCount > 0)
+                {
+
+                    dataGridView1.Rows.RemoveAt(rowIndex);
+
+                    MessageBox.Show("Appointment deleted successfully.");
+                }
+                else
+                {
+                    MessageBox.Show("Failed to delete appointment.");
+                }
+            }
+            else
+            {
+                MessageBox.Show("Please select an appointment to delete.");
+            }
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var result = collection.Find(filter).FirstOrDefault();
+
+            if (result != null)
+            {
+
+                string name = result["name"].AsString;
+                string surname = result["surname"].AsString;
+
+
+                label2.Text = $"{name} {surname}";
+            }
+            else
+            {
+
+                MessageBox.Show("User information not found!");
+            }
+
+        }
+
+        private void Update_Click(object sender, EventArgs e)
+        {
+            if (dataGridView1.SelectedRows.Count > 0)
+            {
+                int rowIndex = dataGridView1.SelectedRows[0].Index;
+
+               
+                string clinic = dataGridView1.Rows[rowIndex].Cells[2].Value.ToString();
+                string purpose = dataGridView1.Rows[rowIndex].Cells[4].Value.ToString();
+                string doctor = dataGridView1.Rows[rowIndex].Cells[3].Value.ToString();
+                string date = dataGridView1.Rows[rowIndex].Cells[0].Value.ToString();
+                string time = dataGridView1.Rows[rowIndex].Cells[1].Value.ToString();
+
+                
+                string newDate = dateTimePicker1.Value.ToString("dd MMMM yyyy");
+                string newTime = comboBox1.Text;
+
+
+                
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("appointments");
+
+                var filter = Builders<BsonDocument>.Filter.Eq("clinic", clinic) &
+                              Builders<BsonDocument>.Filter.Eq("purpose", purpose) &
+                             Builders<BsonDocument>.Filter.Eq("doctor", doctor) &
+                             Builders<BsonDocument>.Filter.Eq("date", date) &
+                             Builders<BsonDocument>.Filter.Eq("time", time);
+
+                var update = Builders<BsonDocument>.Update
+                    .Set("date", newDate)
+                    .Set("time", newTime);
+
+                var result = collection.UpdateOne(filter, update);
+
+                if (result.ModifiedCount > 0)
+                {
+                    
+                    dataGridView1.Rows[rowIndex].Cells[0].Value = newDate;
+                    dataGridView1.Rows[rowIndex].Cells[1].Value = newTime;
+
+                    MessageBox.Show("Appointment updated successfully.");
+                }
+                else
+                {
+                    MessageBox.Show("Failed to update appointment.");
+                }
+            }
+            else
+            {
+                MessageBox.Show("Please select an appointment to update.");
+            }
+        }
+
+
+        private void dateTimePicker1_ValueChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+        private void DisplayUserName()
+        {
+            
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+            
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var result = collection.Find(filter).FirstOrDefault();
+
+            if (result != null)
+            {
+                
+                string name = result["name"].AsString;
+                string surname = result["surname"].AsString;
+
+               
+                label2.Text = $"{name} {surname}";
+            }
+            else
+            {
+                
+                MessageBox.Show("User information not found!");
+            }
+        }
+    }
+}
+
+
+7- Admin
+
+using MongoDB.Bson;
+using MongoDB.Driver;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Net.Mail;
+using System.Security.Policy;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
+
+namespace Newapp2
+{
+    public partial class Admin : Form
+    {
+        public Admin()
+        {
+            InitializeComponent();
+           
+            dataGridView1.Columns.Add("username", "username");
+            dataGridView1.Columns.Add("emailaddress", "emailaddress");
+            dataGridView1.Columns.Add("name", "name");
+            dataGridView1.Columns.Add("surname", "surname");
+            dataGridView1.Columns.Add("phonenumber", "phonenumber");
+            dataGridView1.Columns.Add("password", "password");
+        }
+
+        private void Admin_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
+
+        private void usernameTxt_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox3_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void nameTxt_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void surnameTxt_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void createButton_Click(object sender, EventArgs e)
+        {
+             Signup1 cform = new Signup1();
+            cform.Show();
+            this.Hide();
+        }
+
+        private void readButton_Click(object sender, EventArgs e)
+        {
+            string username = usernameTxt.Text; 
+
+            string connectionString = "mongodb://localhost:27017";
+            var client = new MongoClient(connectionString);
+            var database = client.GetDatabase("signup");
+            var collection = database.GetCollection<BsonDocument>("info");
+
+            var filter = Builders<BsonDocument>.Filter.Eq("username", username);
+            var infos = collection.Find(filter).ToList();
+
+            foreach (var info in infos)
+            {
+                string Username = info["username"].ToString();
+                string emailaddress = info["emailaddress"].ToString();
+                string name = info["name"].AsString;
+                string surname = info["surname"].AsString;
+                string phonenumber = info["phonenumber"].AsString;
+                string password = info["password"].AsString;
+
+                dataGridView1.Rows.Add(Username, emailaddress, name, surname,phonenumber,password);
+            }
+        }
+
+
+        private void updateButton_Click(object sender, EventArgs e)
+        {
+            if (dataGridView1.SelectedRows.Count > 0)
+            {
+                int rowIndex = dataGridView1.SelectedRows[0].Index;
+
+
+                string username = dataGridView1.Rows[rowIndex].Cells[0].Value.ToString();
+                string emailaddress = dataGridView1.Rows[rowIndex].Cells[1].Value.ToString();
+                string name = dataGridView1.Rows[rowIndex].Cells[2].Value.ToString();
+                string surname = dataGridView1.Rows[rowIndex].Cells[3].Value.ToString();
+
+
+
+                string newUsername = usernameTxt.Text;
+                string newEmail = textBox3.Text;
+                string newName = nameTxt.Text;
+                string newSurname = surnameTxt.Text;
+
+
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("info");
+
+                var filter = Builders<BsonDocument>.Filter.Eq("username", username) &
+                              Builders<BsonDocument>.Filter.Eq("emailaddress", emailaddress) &
+                             Builders<BsonDocument>.Filter.Eq("name", name) &
+                             Builders<BsonDocument>.Filter.Eq("surname", surname);
+
+
+                var update = Builders<BsonDocument>.Update
+                    .Set("username", newUsername)
+                     .Set("emailaddress", newEmail)
+                     .Set("name", newName)
+                     .Set("surname", newSurname);
+
+
+
+
+                var result = collection.UpdateOne(filter, update);
+
+                if (result.ModifiedCount > 0)
+                {
+
+                    dataGridView1.Rows[rowIndex].Cells[0].Value = newUsername;
+                    dataGridView1.Rows[rowIndex].Cells[1].Value = newEmail;
+                    dataGridView1.Rows[rowIndex].Cells[2].Value = newName;
+                    dataGridView1.Rows[rowIndex].Cells[3].Value = newSurname;
+
+                    MessageBox.Show("info updated successfully.");
+                }
+                else
+                {
+                    MessageBox.Show("Failed to update info.");
+                }
+            }
+            else
+            {
+                MessageBox.Show("Please select an info to update.");
+            }
+        }
+
+      
+        private void deleteButton_Click(object sender, EventArgs e)
+        {
+            if (dataGridView1.SelectedRows.Count > 0)
+            {
+                int rowIndex = dataGridView1.SelectedRows[0].Index;
+
+                string username = dataGridView1.Rows[rowIndex].Cells[0].Value.ToString();
+                string emailaddress = dataGridView1.Rows[rowIndex].Cells[1].Value.ToString();
+                string name = dataGridView1.Rows[rowIndex].Cells[2].Value.ToString();
+                string surname = dataGridView1.Rows[rowIndex].Cells[3].Value.ToString();
+
+                string connectionString = "mongodb://localhost:27017";
+                var client = new MongoClient(connectionString);
+                var database = client.GetDatabase("signup");
+                var collection = database.GetCollection<BsonDocument>("info");
+
+                var filter = Builders<BsonDocument>.Filter.Eq("username", username) &
+                             Builders<BsonDocument>.Filter.Eq("emailaddress", emailaddress) &
+                             Builders<BsonDocument>.Filter.Eq("name", name) &
+                             Builders<BsonDocument>.Filter.Eq("surname", surname);
+
+                var result = collection.DeleteOne(filter);
+
+                if (result.DeletedCount > 0)
+                {
+                    dataGridView1.Rows.RemoveAt(rowIndex);
+                    MessageBox.Show("Info deleted successfully.");
+                }
+                else
+                {
+                    MessageBox.Show("Failed to delete info.");
+                }
+            }
+            else
+            {
+                MessageBox.Show("Please select an info to delete.");
+            }
+        }
+
+
+    }
+
+
+}
+
